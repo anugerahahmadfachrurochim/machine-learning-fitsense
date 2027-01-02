@@ -1,6 +1,7 @@
 package main
 
 import (
+	"runtime"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -132,15 +133,20 @@ func addHistoryRow(text, row string) (string, error) {
 }
 
 func invokeVerify(versionDir, expectedTag string) error {
-	verifyExe := filepath.Join(versionDir, "verify.exe")
-	if _, err := os.Stat(verifyExe); err != nil {
-		return fmt.Errorf("file tidak ditemukan: %s", verifyExe)
-	}
 	var args []string
 	if expectedTag != "" {
 		args = []string{"-tag", expectedTag, "-check-git"}
 	}
-	return runCmdLive(filepath.Dir(versionDir), verifyExe, args...)
+	if runtime.GOOS == "windows" {
+		verifyExe := filepath.Join(versionDir, "verify.exe")
+		if _, err := os.Stat(verifyExe); err != nil {
+			return fmt.Errorf("file tidak ditemukan: %s", verifyExe)
+		}
+		return runCmdLive(filepath.Dir(versionDir), verifyExe, args...)
+	}
+	// Linux/CI: verify.exe adalah binary Windows, jalankan dari source.
+	goArgs := append([]string{"run", "./cmd/verify"}, args...)
+	return runCmdLive(versionDir, "go", goArgs...)
 }
 
 func initReleaseBranch(repoRoot, releaseBranch, currentBranch, originalHead string) (*BranchState, error) {

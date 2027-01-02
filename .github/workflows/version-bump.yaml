@@ -73,7 +73,11 @@ jobs:
             fi
           fi
           echo "part=$PART" >> "$GITHUB_OUTPUT"
-          echo "msg=$MSG" >> "$GITHUB_OUTPUT"
+          {
+            echo "msg<<__EOF__"
+            echo "$MSG"
+            echo "__EOF__"
+          } >> "$GITHUB_OUTPUT"
           echo "Resolved: part=$PART"
       - name: Bump version + push tag/branch + sync default branch
         env:
